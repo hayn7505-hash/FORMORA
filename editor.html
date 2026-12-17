@@ -261,21 +261,81 @@ if(child.isMesh)child.material.emissive?.setHex(0x293b25);
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
 
-renderer.domElement.addEventListener('pointerdown',e=>{
-const rect=renderer.domElement.getBoundingClientRect();
-pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
-pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
-raycaster.setFromCamera(pointer,camera);
-const hits=raycaster.intersectObjects(objects,true);
-if(hits.length){
-let obj=hits[0].object;
-while(obj.parent && !objects.includes(obj))obj=obj.parent;
-if(objects.includes(obj)){
-selectObject(obj);
-updateStatus(obj.userData.type);
+let dragging = false;
+let dragPointerId = null;
+
+const dragPlane = new THREE.Plane(
+  new THREE.Vector3(0, 1, 0), 0
+);
+
+const dragPoint = new THREE.Vector3();
+const dragOffset = new THREE.Vector3();
+
+renderer.domElement.style.touchAction = 'none';
+
+function updatePointer(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
 }
-}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  updatePointer(e);
+
+  const hits = raycaster.intersectObjects(objects, true);
+
+  if (!hits.length) return;
+
+  let obj = hits[0].object;
+
+  while (obj.parent && !objects.includes(obj)) {
+    obj = obj.parent;
+  }
+
+  if (!objects.includes(obj)) return;
+
+  selectObject(obj);
+  updateStatus(obj.userData.type);
+
+  if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) {
+    dragOffset.copy(obj.position).sub(dragPoint);
+  }
+
+  dragging = true;
+  dragPointerId = e.pointerId;
+  controls.enabled = false;
+
+  renderer.domElement.setPointerCapture(e.pointerId);
+  e.preventDefault();
 });
+
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!dragging || e.pointerId !== dragPointerId) return;
+
+  updatePointer(e);
+
+  if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) {
+    selected.position.x = THREE.MathUtils.clamp(
+      dragPoint.x + dragOffset.x, -4.2, 4.2
+    );
+
+    selected.position.z = THREE.MathUtils.clamp(
+      dragPoint.z + dragOffset.z, -4.2, 4.2
+    );
+  }
+});
+
+function stopDragging(e) {
+  if (!dragging || e.pointerId !== dragPointerId) return;
+
+  dragging = false;
+  dragPointerId = null;
+  controls.enabled = true;
+}
+
+renderer.domElement.addEventListener('pointerup', stopDragging);
+renderer.domElement.addEventListener('pointercancel', stopDragging);
 
 window.addObject=addObject;
 window.moveObject=(x,z)=>{

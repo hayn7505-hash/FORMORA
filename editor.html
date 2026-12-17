@@ -348,6 +348,17 @@ selected.position.z+=z;
 window.rotateObject=()=>{
 if(selected)selected.rotation.y+=Math.PI/4;
 };
+
+window.scaleObject=(factor)=>{
+if(!selected)return alert('Select an object first');
+
+const nextScale=selected.scale.x*factor;
+
+if(nextScale<0.4 || nextScale>2.5)return;
+
+selected.scale.multiplyScalar(factor);
+};
+ 
 window.deleteObject=()=>{
 if(!selected)return;
 scene.remove(selected);

@@ -1,1 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORMORA — Design Your Space</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#101311;--panel:#191e1b;--card:#202722;
+--green:#b8d5ad;--muted:#929b92;--white:#f3f5f0;
+}
+body{background:var(--bg);color:var(--white);
+font-family:Arial,sans-serif;min-height:100vh}
+button{cursor:pointer;font:inherit}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#171c19;
+padding:28px 20px;border-right:1px solid #29312b;
+flex-shrink:0}
+.logo{font-size:25px;font-weight:800;letter-spacing:3px}
+.logo span{color:var(--green)}
+.tagline{font-size:10px;color:var(--muted);
+letter-spacing:2px;margin-top:7px}
+.nav-title{font-size:10px;color:var(--muted);
+margin:42px 0 14px;letter-spacing:2px}
+.nav a{display:block;text-decoration:none;color:#aeb7ae;
+padding:13px;border-radius:9px;margin-bottom:6px;
+font-size:13px}
+.nav a.active,.nav a:hover{background:#29332c;
+color:var(--green)}
+.main{flex:1;min-width:0;padding:32px 4%}
+.top{display:flex;justify-content:space-between;
+align-items:center;gap:15px;margin-bottom:45px}
+.search{background:var(--panel);border:1px solid #303832;
+border-radius:9px;padding:12px 16px;color:white;
+width:min(280px,50%)}
+.profile{border:1px solid #344037;padding:10px 14px;
+border-radius:30px;color:var(--green);font-size:12px}
+.eyebrow{color:var(--green);font-size:11px;
+letter-spacing:3px;margin-bottom:14px}
+h1{font-size:clamp(30px,5vw,53px);
+line-height:1.12;max-width:650px}
+h1 span{color:var(--green)}
+.subtitle{color:var(--muted);font-size:14px;
+line-height:1.8;margin-top:15px;max-width:480px}
+.hero{background:linear-gradient(120deg,#26352c,#17221b);
+border:1px solid #38483a;border-radius:18px;
+padding:38px;position:relative;overflow:hidden}
+.hero:after{content:"F";position:absolute;
+right:35px;top:-60px;font-size:260px;
+font-weight:bold;color:#ffffff08;pointer-events:none}
+.primary{background:var(--green);color:#152017;
+border:0;border-radius:8px;padding:14px 20px;
+font-weight:700;margin-top:25px;font-size:13px}
+.primary:hover{background:#d3e8c9}
+.section-head{display:flex;justify-content:space-between;
+align-items:center;margin:42px 0 20px;gap:12px}
+h2{font-size:19px}
+.view{color:var(--green);font-size:12px}
+.grid{display:grid;grid-template-columns:
+repeat(3,minmax(0,1fr));gap:17px}
+.card{background:var(--panel);border:1px solid #303832;
+border-radius:13px;overflow:hidden}
+.art{height:145px;display:flex;align-items:center;
+justify-content:center;font-size:53px;
+background:linear-gradient(140deg,#34463a,#202a23)}
+.art.bed{background:linear-gradient(140deg,#55463e,#302823)}
+.art.kitchen{background:linear-gradient(140deg,#48514c,#252d29)}
+.card-info{padding:16px}
+.card-info h3{font-size:14px;margin-bottom:8px}
+.card-info p{color:var(--muted);font-size:11px}
+.tools{display:grid;grid-template-columns:
+repeat(3,minmax(0,1fr));gap:13px}
+.tool{background:var(--card);padding:19px;
+border-radius:12px;border:1px solid #303832}
+.tool b{font-size:13px;display:block;margin:12px 0 7px}
+.tool p{font-size:11px;color:var(--muted);line-height:1.6}
+.tool-icon{font-size:23px}
+footer{color:#68736a;font-size:11px;
+padding:35px 0 10px}
+@media(max-width:850px){
+.sidebar{width:190px;padding:22px 13px}
+.grid,.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+.layout{display:block}
+.sidebar{width:100%;padding:18px;
+border-right:0;border-bottom:1px solid #29312b}
+.nav-title{display:none}
+.nav{display:flex;gap:5px;overflow:auto;margin-top:17px}
+.nav a{white-space:nowrap;padding:10px;font-size:11px}
+.main{padding:22px 16px}
+.top{margin-bottom:28px}
+.hero{padding:26px 20px}
+.hero:after{right:0;font-size:170px}
+.grid,.tools{grid-template-columns:1fr 1fr;gap:10px}
+.art{height:110px}
+.card-info{padding:12px}
+.section-head{margin:30px 0 15px}
+}
+@media(max-width:360px){
+.grid,.tools{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">FORM<span>ORA</span></div>
+  <div class="tagline">DESIGN YOUR SPACE</div>
+  <div class="nav-title">WORKSPACE</div>
+  <nav class="nav">
+    <a href="#" class="active">Overview</a>
+    <a href="#projects">My Projects</a>
+    <a href="#tools">Design Studio</a>
+    <a href="#templates">Templates</a>
+  </nav>
+</aside>
 
+<main class="main">
+  <header class="top">
+    <input class="search" placeholder="Search projects...">
+    <div class="profile">MY WORKSPACE</div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">YOUR CREATIVE SPACE</div>
+    <h1>Design spaces.<br><span>Create experiences.</span></h1>
+    <p class="subtitle">
+      Bring your dream home to life with powerful
+      interactive 3D design tools.
+    </p>
+    <button class="primary" onclick="newProject()">
+      + Create New Project
+    </button>
+  </section>
+
+  <section id="projects">
+    <div class="section-head">
+      <h2>Recent Projects</h2>
+      <span class="view">YOUR WORKSPACE</span>
+    </div>
+    <div class="grid" id="projectGrid">
+      <article class="card">
+        <div class="art">🛋️</div>
+        <div class="card-info">
+          <h3>Modern Living Room</h3>
+          <p>Interior Design · 3D Project</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="art bed">🛏️</div>
+        <div class="card-info">
+          <h3>Luxury Bedroom</h3>
+          <p>Interior Design · 3D Project</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="art kitchen">🍽️</div>
+        <div class="card-info">
+          <h3>Modern Kitchen</h3>
+          <p>Interior Design · 3D Project</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="section-head">
+      <h2>Design Studio</h2>
+      <span class="view">EXPLORE TOOLS</span>
+    </div>
+    <div class="tools">
+      <div class="tool">
+        <div class="tool-icon">📐</div>
+        <b>Floor Planner</b>
+        <p>Build layouts and define room dimensions.</p>
+      </div>
+      <div class="tool">
+        <div class="tool-icon">🏠</div>
+        <b>3D Designer</b>
+        <p>Explore and design interactive 3D spaces.</p>
+      </div>
+      <div class="tool">
+        <div class="tool-icon">🎨</div>
+        <b>Materials</b>
+        <p>Customize colors, textures and surfaces.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>FORMORA ©️ 2026 — DESIGN WITHOUT LIMITS.</footer>
+</main>
+</div>
+
+<script>
+function newProject(){
+  const name=prompt("Enter your project name:");
+  if(!name || !name.trim())return;
+  const card=document.createElement("article");
+  card.className="card";
+  const art=document.createElement("div");
+  art.className="art";
+  art.textContent="🏡";
+  const info=document.createElement("div");
+  info.className="card-info";
+  const title=document.createElement("h3");
+  title.textContent=name.trim();
+  const desc=document.createElement("p");
+  desc.textContent="New Design · 3D Project";
+  info.append(title,desc);
+  card.append(art,info);
+  document.getElementById("projectGrid").prepend(card);
+}
+</script>
+</body>
+</html>

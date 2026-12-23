@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORMORA 3D Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101511;color:#eef3ed;font-family:Arial,sans-serif;overflow:hidden}
+header{height:58px;background:#191f1b;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #303b32}
+.logo{font-weight:bold;letter-spacing:3px;font-size:19px}
+.logo span,header a,h3,#total{color:#b8d5ad}
+header a{text-decoration:none;font-size:12px}
+.app{display:flex;height:calc(100dvh - 58px)}
+.sidebar{width:230px;background:#191f1b;padding:16px;overflow-y:auto;flex-shrink:0}
+h3{font-size:13px;margin:15px 0 9px}
+button{background:#29352d;color:#edf4eb;border:1px solid #3b4b3d;padding:11px 6px;border-radius:7px;font-size:12px;cursor:pointer}
+button:hover{background:#405544}
+.group{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;margin-bottom:6px}
+.row input{width:80px;background:#101511;color:#eef3ed;border:1px solid #3b4b3d;border-radius:6px;padding:5px}
+#total{font-weight:bold;font-size:15px;margin-top:10px}
+#stage{flex:1;min-width:0;min-height:0;position:relative}
+canvas{display:block}
+.color{height:36px;width:100%;background:#29352d;border:0}
+#status{font-size:11px;color:#9ba99c;margin-top:12px}
+@media(max-width:650px){
+.app{flex-direction:column-reverse}
+.sidebar{width:100%;height:45%;padding:8px 12px}
+.group{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">FORM<span>ORA</span></div>
+<a href="index.html">لوحة التحكم</a>
+</header>
+
+<div class="app">
+<aside class="sidebar">
+<h3>الأثاث</h3>
+<div class="group" id="library"></div>
+
+<h3>التكلفة</h3>
+<label class="row">العملة <input id="currency" value="$"></label>
+<div id="bill"></div>
+<div id="total"></div>
+
+<h3>التحكم بالقطعة</h3>
+<div class="group">
+<button onclick="moveObject(0.5,0)">يمين</button>
+<button onclick="moveObject(-0.5,0)">يسار</button>
+<button onclick="moveObject(0,-0.5)">للخلف</button>
+<button onclick="moveObject(0,0.5)">للأمام</button>
+<button onclick="rotateObject()">تدوير</button>
+<button onclick="deleteObject()">حذف</button>
+<button onclick="scaleObject(1.1)">تكبير</button>
+<button onclick="scaleObject(0.9)">تصغير</button>
+</div>
+
+<h3>اللون</h3>
+<input class="color" type="color" value="#b8a28a" oninput="changeColor(this.value)">
+
+<h3>الكاميرا</h3>
+<button onclick="resetCamera()">إعادة العرض</button>
+<div id="status">المس قطعة لتعديلها</div>
+</aside>
+
+<main id="stage"></main>
+</div>
+
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $=id=>document.getElementById(id);
+const KEY='formora-design';
+// الأسعار افتراضية للتجربة ويعدلها المستخدم
+const ITEMS={
+sofa:{name:'كنبة',price:400},chair:{name:'كرسي',price:60},
+table:{name:'طاولة',price:150},bed:{name:'سرير',price:500},
+cabinet:{name:'خزانة',price:250},plant:{name:'نبتة',price:25}
+};
+
+const stage=$('stage');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x202922);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,1000);
+camera.position.set(8,7,10);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const canvas=renderer.domElement;
+canvas.style.touchAction='none';
+
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;
+controls.target.set(0,0.8,0);
+controls.maxPolarAngle=Math.PI/2.02;
+controls.minDistance=3;
+controls.maxDistance=22;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x68745f,2));
+const light=new THREE.DirectionalLight(0xffffff,2.5);
+light.position.set(5,10,7);
+light.castShadow=true;
+scene.add(light);
+
+const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75});
+
+function mesh(geometry,color,x,y,z,parent){
+const m=new THREE.Mesh(geometry,material(color));
+m.position.set(x,y,z);
+m.castShadow=m.receiveShadow=true;
+parent.add(m);
+return m;
+}
+const box=(w,h,d,color,x,y,z,parent)=>
+mesh(new THREE.BoxGeometry(w,h,d),color,x,y,z,parent);
+
+const floor=mesh(new THREE.PlaneGeometry(10,10),0x8b877b,0,0,0,scene);
+floor.rotation.x=-Math.PI/2;
+// جداران خلفيان فقط حتى لا تُحجب الغرفة
+box(10,3,0.16,0xd8d6ca,0,1.5,-5,scene);
+box(0.16,3,10,0xd8d6ca,-5,1.5,0,scene);
+const grid=new THREE.GridHelper(10,20,0x63776a,0x657065);
+grid.position.y=0.01;
+scene.add(grid);
+
+let selected=null;
+let loading=false;
+const objects=[];
+const wood=0x9c7855,fabric=0x788c7b,dark=0x474e48,white=0xe0ddd2;
+
+const builders={
+sofa(g){
+box(2,0.35,0.85,fabric,0,0.35,0,g);
+box(2,0.7,0.2,fabric,0,0.8,-0.32,g);
+for(const x of [-0.9,0.9])box(0.2,0.65,0.85,fabric,x,0.65,0,g);
+},
+chair(g){
+box(0.9,0.16,0.85,wood,0,0.65,0,g);
+box(0.9,0.8,0.13,wood,0,1.05,-0.35,g);
+for(const x of [-0.35,0.35])for(const z of [-0.3,0.3])
+box(0.12,0.65,0.12,wood,x,0.32,z,g);
+},
+table(g){
+box(1.5,0.13,1,wood,0,0.85,0,g);
+for(const x of [-0.6,0.6])for(const z of [-0.38,0.38])
+box(0.1,0.85,0.1,wood,x,0.42,z,g);
+},
+bed(g){
+box(2,0.3,2.6,fabric,0,0.4,0,g);
+box(2,0.6,0.15,wood,0,0.65,-1.3,g);
+for(const x of [-0.5,0.5])box(0.8,0.17,0.55,white,x,0.62,-0.85,g);
+},
+cabinet(g){
+box(1.5,1.8,0.6,wood,0,0.9,0,g);
+box(0.04,1.6,0.04,dark,0,0.9,0.32,g);
+},
+plant(g){
+mesh(new THREE.CylinderGeometry(0.3,0.22,0.5,16),0x9d785d,0,0.25,0,g);
+box(0.09,1.1,0.09,0x4f7957,0,1,0,g);
+for(let i=0;i<5;i++){
+const leaf=mesh(new THREE.SphereGeometry(0.23,12,12),0x548858,
+Math.sin(i*1.25)*0.35,1.45+i*0.06,Math.cos(i*1.25)*0.35,g);
+leaf.scale.set(1,0.5,1.5);
+}
+}
+};
+
+function paint(obj,color){
+obj.userData.color=color;
+obj.traverse(c=>{if(c.isMesh)c.material.color.set(color);});
+}
+
+function select(obj){
+const glow=(o,hex)=>o?.traverse(c=>{if(c.isMesh)c.material.emissive.setHex(hex);});
+glow(selected,0x000000);
+selected=obj;
+glow(selected,0x293b25);
+$('status').textContent=(obj?'المحدد: '+ITEMS[obj.userData.type].name+' | ':'')+
+'عدد القطع: '+objects.length;
+}
+
+function addObject(type){
+const g=new THREE.Group();
+builders[type](g);
+g.userData.type=type;
+scene.add(g);
+objects.push(g);
+select(g);
+refresh();
+return g;
+}
+
+for(const type in ITEMS){
+const b=document.createElement('button');
+b.textContent=ITEMS[type].name;
+b.onclick=()=>addObject(type);
+$('library').append(b);
+}
+
+function save(){
+const prices={};
+for(const type in ITEMS)prices[type]=ITEMS[type].price;
+try{
+localStorage.setItem(KEY,JSON.stringify({prices,currency:$('currency').value,
+items:objects.map(o=>({type:o.userData.type,x:o.position.x,z:o.position.z,
+r:o.rotation.y,s:o.scale.x,color:o.userData.color}))}));
+}catch(e){}
+}
+
+function renderBill(){
+$('bill').textContent='';
+let total=0;
+for(const [type,item] of Object.entries(ITEMS)){
+const n=objects.filter(o=>o.userData.type===type).length;
+if(!n)continue;
+total+=n*item.price;
+const row=document.createElement('label');
+row.className='row';
+row.textContent=item.name+' × '+n;
+const input=document.createElement('input');
+input.type='number';
+input.min=0;
+input.value=item.price;
+input.title='سعر القطعة';
+input.onchange=()=>{item.price=Math.max(0,Number(input.value)||0);refresh();};
+row.append(input);
+$('bill').append(row);
+}
+$('total').textContent='الإجمالي: '+total.toLocaleString('en')+' '+$('currency').value;
+}
+
+function refresh(){
+if(loading)return;
+renderBill();
+save();
+}
+$('currency').oninput=refresh;
+
+function load(){
+loading=true;
+try{
+const data=JSON.parse(localStorage.getItem(KEY));
+if(data){
+for(const type in ITEMS)ITEMS[type].price=data.prices[type]??ITEMS[type].price;
+$('currency').value=data.currency;
+for(const i of data.items){
+const o=addObject(i.type);
+o.position.set(i.x,0,i.z);
+o.rotation.y=i.r;
+o.scale.setScalar(i.s);
+if(i.color)paint(o,i.color);
+}
+select(null);
+}
+}catch(e){}
+loading=false;
+renderBill();
+}
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const dragPoint=new THREE.Vector3();
+const dragOffset=new THREE.Vector3();
+let dragId=null;
+
+function aim(e){
+const r=canvas.getBoundingClientRect();
+pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+raycaster.setFromCamera(pointer,camera);
+}
+function place(x,z){
+selected.position.x=THREE.MathUtils.clamp(x,-4.2,4.2);
+selected.position.z=THREE.MathUtils.clamp(z,-4.2,4.2);
+}
+
+canvas.addEventListener('pointerdown',e=>{
+if(dragId!==null)return;
+aim(e);
+const hit=raycaster.intersectObjects(objects,true)[0];
+if(!hit)return;
+let obj=hit.object;
+while(!objects.includes(obj))obj=obj.parent;
+select(obj);
+if(!raycaster.ray.intersectPlane(dragPlane,dragPoint))return;
+dragOffset.copy(obj.position).sub(dragPoint);
+dragId=e.pointerId;
+controls.enabled=false;
+canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+if(e.pointerId!==dragId)return;
+aim(e);
+if(raycaster.ray.intersectPlane(dragPlane,dragPoint))
+place(dragPoint.x+dragOffset.x,dragPoint.z+dragOffset.z);
+});
+function stop(e){
+if(e.pointerId!==dragId)return;
+dragId=null;
+controls.enabled=true;
+save();
+}
+canvas.addEventListener('pointerup',stop);
+canvas.addEventListener('pointercancel',stop);
+
+function need(){
+if(!selected)alert('اختر قطعة أولاً');
+return selected;
+}
+window.moveObject=(x,z)=>{
+if(!need())return;
+place(selected.position.x+x,selected.position.z+z);
+save();
+};
+window.rotateObject=()=>{
+if(!need())return;
+selected.rotation.y+=Math.PI/4;
+save();
+};
+window.scaleObject=f=>{
+if(!need())return;
+const next=selected.scale.x*f;
+if(next<0.4||next>2.5)return;
+selected.scale.setScalar(next);
+save();
+};
+window.changeColor=color=>{
+if(!need())return;
+paint(selected,color);
+save();
+};
+window.deleteObject=()=>{
+if(!need())return;
+scene.remove(selected);
+objects.splice(objects.indexOf(selected),1);
+selected=null;
+select(null);
+refresh();
+};
+window.resetCamera=()=>{
+camera.position.set(8,7,10);
+controls.target.set(0,0.8,0);
+controls.update();
+};
+
+new ResizeObserver(()=>{
+const w=stage.clientWidth,h=stage.clientHeight;
+if(!w||!h)return;
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+renderer.setSize(w,h);
+}).observe(stage);
+
+load();
+renderer.setAnimationLoop(()=>{
+controls.update();
+renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
